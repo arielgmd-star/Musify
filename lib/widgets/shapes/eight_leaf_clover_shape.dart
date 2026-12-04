@@ -20,6 +20,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/widgets/remote_action.dart';
 
 class EightLeafClover extends StatelessWidget {
   const EightLeafClover({
@@ -37,14 +38,17 @@ class EightLeafClover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: _EightLeafCloverPainter(color),
-          child: Center(child: child),
+    return RemoteAction(
+      onActivate: onTap,
+      child: GestureDetector(
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: _EightLeafCloverPainter(color),
+            child: Center(child: child),
+          ),
         ),
       ),
     );

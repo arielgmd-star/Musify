@@ -32,6 +32,7 @@ import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/async_loader.dart';
 import 'package:musify/utilities/listening_stats_utils.dart';
+import 'package:musify/widgets/remote_action.dart';
 import 'package:musify/widgets/announcement_box.dart';
 import 'package:musify/widgets/listening_recap_card.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -183,11 +184,15 @@ class _HomePageState extends State<HomePage> {
       itemCount: itemCount,
       itemBuilder: (context, index) {
         final playlist = playlists[index];
+        void openPlaylist() => context.push('/home/playlist/${playlist['ytid']}');
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: GestureDetector(
-            onTap: () => context.push('/home/playlist/${playlist['ytid']}'),
-            child: PlaylistCube(playlist, size: height),
+          child: RemoteAction(
+            onActivate: openPlaylist,
+            child: GestureDetector(
+              onTap: openPlaylist,
+              child: PlaylistCube(playlist, size: height),
+            ),
           ),
         );
       },

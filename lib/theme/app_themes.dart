@@ -80,6 +80,7 @@ ThemeData getAppTheme(ColorScheme colorScheme) {
 
   return ThemeData(
     scaffoldBackgroundColor: bgColor,
+    focusColor: effectiveColorScheme.primary.withValues(alpha: 0.32),
     colorScheme: effectiveColorScheme,
     cardColor: cardBgColor,
     cardTheme: base.cardTheme.copyWith(

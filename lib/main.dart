@@ -287,6 +287,11 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
             ],
             supportedLocales: appSupportedLocales,
             locale: languageSetting,
+            shortcuts: {
+              ...WidgetsApp.defaultShortcuts,
+              const SingleActivator(LogicalKeyboardKey.select):
+                  const ActivateIntent(),
+            },
             routerConfig: NavigationManager.router,
           ),
         );

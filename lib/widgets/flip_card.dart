@@ -22,6 +22,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/widgets/remote_action.dart';
 
 enum RotateSide { right, left, top, bottom }
 
@@ -124,20 +125,23 @@ class _FlipCardState extends State<FlipCard>
           transform.rotateY(angle * direction);
         }
 
-        return GestureDetector(
-          onTap: widget.onTapFlipping ? flipCard : null,
-          child: Transform(
-            alignment: Alignment.center,
-            transform: transform,
-            child: isFrontVisible
-                ? widget.frontWidget
-                : Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.identity()
-                      ..rotateX(rotateX ? math.pi : 0)
-                      ..rotateY(rotateX ? 0 : math.pi),
-                    child: widget.backWidget,
-                  ),
+        return RemoteAction(
+          onActivate: widget.onTapFlipping ? flipCard : null,
+          child: GestureDetector(
+            onTap: widget.onTapFlipping ? flipCard : null,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: transform,
+              child: isFrontVisible
+                  ? widget.frontWidget
+                  : Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()
+                        ..rotateX(rotateX ? math.pi : 0)
+                        ..rotateY(rotateX ? 0 : math.pi),
+                      child: widget.backWidget,
+                    ),
+            ),
           ),
         );
       },
