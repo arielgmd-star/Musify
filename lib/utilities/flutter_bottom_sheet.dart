@@ -30,54 +30,72 @@ PersistentBottomSheetController? showCustomBottomSheet(
   final size = MediaQuery.sizeOf(context);
   final colorScheme = Theme.of(context).colorScheme;
 
+  final keyboardNavigation =
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+  final openingFocus = keyboardNavigation ? FocusManager.instance.primaryFocus : null;
+
   final controller = showBottomSheet(
     enableDrag: true,
     context: context,
-    builder: (context) => Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
+    builder: (context) => _BottomSheetFocus(
+      autofocus: keyboardNavigation,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(24),
+            topRight: Radius.circular(24),
+          ),
         ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 8),
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 8),
+              child: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
             ),
-          ),
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: size.width * 0.92,
-              maxHeight: size.height * 0.65,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: size.width * 0.92,
+                maxHeight: size.height * 0.65,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: content,
+              ),
             ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: content,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
 
   _currentBottomSheetController = controller;
   controller.closed.whenComplete(() {
+    if (_currentBottomSheetController != null &&
+        _currentBottomSheetController != controller) {
+      return;
+    }
     if (_currentBottomSheetController == controller) {
       _currentBottomSheetController = null;
+    }
+    final currentFocus = FocusManager.instance.primaryFocus;
+    if (openingFocus != null &&
+        openingFocus.context?.mounted == true &&
+        openingFocus.canRequestFocus &&
+        (currentFocus == null || currentFocus is FocusScopeNode)) {
+      openingFocus.requestFocus();
     }
   });
 
@@ -89,4 +107,46 @@ void closeCurrentBottomSheet() {
     _currentBottomSheetController?.close();
   } catch (_) {}
   _currentBottomSheetController = null;
+}
+
+/// Persistent sheets share a route with the page, so they need their own
+/// traversal boundary and must take keyboard focus when opened with a remote.
+class _BottomSheetFocus extends StatefulWidget {
+  const _BottomSheetFocus({required this.autofocus, required this.child});
+
+  final bool autofocus;
+  final Widget child;
+
+  @override
+  State<_BottomSheetFocus> createState() => _BottomSheetFocusState();
+}
+
+class _BottomSheetFocusState extends State<_BottomSheetFocus> {
+  final _scope = FocusScopeNode(
+    debugLabel: 'Bottom sheet',
+    directionalTraversalEdgeBehavior: TraversalEdgeBehavior.stop,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.autofocus) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _scope.hasFocus) return;
+      final firstControl = _scope.traversalDescendants.firstOrNull;
+      (firstControl ?? _scope).requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scope.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusScope(node: _scope, child: widget.child);
+  }
 }
