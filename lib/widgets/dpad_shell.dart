@@ -43,7 +43,10 @@ class DpadShell extends StatefulWidget {
 class _DpadShellState extends State<DpadShell> {
   final _sidebar = FocusScopeNode(debugLabel: 'Sidebar');
   final _content = FocusScopeNode(debugLabel: 'Content');
-  final _player = FocusScopeNode(debugLabel: 'Mini player');
+  final _player = FocusScopeNode(
+    debugLabel: 'Mini player',
+    directionalTraversalEdgeBehavior: TraversalEdgeBehavior.stop,
+  );
   FocusNode? _lastContentFocus;
 
   @override
@@ -103,12 +106,12 @@ class _DpadShellState extends State<DpadShell> {
     }
 
     if (key == LogicalKeyboardKey.arrowDown && widget.player != null) {
-      final playerTop = _bounds(_player)?.top;
-      if (playerTop == null) return false;
+      final viewportBottom = _bounds(_content)?.bottom;
+      if (viewportBottom == null) return false;
       final hasVisibleControlBelow = _controls(_content).any((node) {
         final other = _bounds(node)!;
         return other.center.dy > bounds.center.dy &&
-            other.center.dy < playerTop;
+            other.bottom <= viewportBottom;
       });
       if (hasVisibleControlBelow) return false;
       _lastContentFocus = current;
@@ -116,25 +119,6 @@ class _DpadShellState extends State<DpadShell> {
     }
 
     return false;
-  }
-
-  bool _continueBelowPlayer() {
-    final previous = _bounds(_lastContentFocus);
-    if (previous == null) return false;
-    FocusNode? next;
-    var bestY = double.infinity;
-    var bestX = double.infinity;
-    for (final node in _controls(_content)) {
-      final center = _bounds(node)!.center;
-      final dy = center.dy - previous.center.dy;
-      final dx = (center.dx - previous.center.dx).abs();
-      if (dy > 0 && (dy < bestY || (dy == bestY && dx < bestX))) {
-        next = node;
-        bestY = dy;
-        bestX = dx;
-      }
-    }
-    return _request(next);
   }
 
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
@@ -152,8 +136,8 @@ class _DpadShellState extends State<DpadShell> {
     } else if (_player.hasFocus) {
       if (key == LogicalKeyboardKey.arrowUp) {
         moved = _restoreContent();
-      } else if (key == LogicalKeyboardKey.arrowDown && event is KeyDownEvent) {
-        moved = _continueBelowPlayer();
+      } else if (key == LogicalKeyboardKey.arrowDown) {
+        return KeyEventResult.handled;
       }
     }
     return moved ? KeyEventResult.handled : KeyEventResult.ignored;
@@ -168,10 +152,14 @@ class _DpadShellState extends State<DpadShell> {
         children: [
           FocusScope(node: _sidebar, child: widget.sidebar),
           Expanded(
-            child: Stack(
-              alignment: Alignment.bottomCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                FocusScope(node: _content, child: widget.content),
+                Expanded(
+                  child: ClipRect(
+                    child: FocusScope(node: _content, child: widget.content),
+                  ),
+                ),
                 if (widget.player case final player?)
                   FocusScope(node: _player, child: player),
               ],

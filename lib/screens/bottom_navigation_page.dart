@@ -94,7 +94,9 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
                         data: mediaQuery.copyWith(
                           padding: mediaQuery.padding.copyWith(
                             bottom: mediaQuery.padding.bottom +
-                                (isMiniPlayerVisible ? miniPlayerTotalHeight : 0),
+                                (!isLargeScreen && isMiniPlayerVisible
+                                    ? miniPlayerTotalHeight
+                                    : 0),
                           ),
                         ),
                         child: widget.child,

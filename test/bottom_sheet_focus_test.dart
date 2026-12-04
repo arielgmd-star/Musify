@@ -24,103 +24,135 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
+import 'package:musify/widgets/remote_action.dart';
 
 void main() {
-  testWidgets('a persistent sheet keeps D-pad focus and restores its opener', (
-    tester,
-  ) async {
-    final manager = FocusManager.instance;
-    final previousStrategy = manager.highlightStrategy;
-    manager.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
-    addTearDown(() => manager.highlightStrategy = previousStrategy);
+  const panels = {
+    'Theme': ('Light', 'Dark'),
+    'Language': ('English', 'Spanish'),
+    'Audio quality': ('Medium', 'High'),
+    'Accent color': ('Blue', 'Green'),
+    'Playback queue': ('First track', 'Second track'),
+  };
+  for (final entry in panels.entries) {
+    final name = entry.key;
+    final (first, second) = entry.value;
+    testWidgets('$name keeps D-pad focus and restores its opener', (
+      tester,
+    ) async {
+      final manager = FocusManager.instance;
+      final previousStrategy = manager.highlightStrategy;
+      manager.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(() => manager.highlightStrategy = previousStrategy);
 
-    final opener = FocusNode();
-    final background = FocusNode();
-    addTearDown(opener.dispose);
-    addTearDown(background.dispose);
+      final opener = FocusNode();
+      final background = FocusNode();
+      addTearDown(opener.dispose);
+      addTearDown(background.dispose);
 
-    final navigator = GlobalKey<NavigatorState>();
-    var selected = '';
-    var escapedArrows = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: navigator,
-        shortcuts: {
-          ...WidgetsApp.defaultShortcuts,
-          const SingleActivator(LogicalKeyboardKey.select):
-              const ActivateIntent(),
-        },
-        home: Scaffold(
-          body: Focus(
-            canRequestFocus: false,
-            onKeyEvent: (_, event) {
-              if (event is KeyDownEvent &&
-                  event.logicalKey == LogicalKeyboardKey.arrowUp) {
-                escapedArrows++;
-                return KeyEventResult.handled;
-              }
-              return KeyEventResult.ignored;
-            },
-            child: Scaffold(
-              body: Builder(
-                  builder: (context) => Column(
-                    children: [
-                      TextButton(
-                        focusNode: opener,
-                        onPressed: () => showCustomBottomSheet(
-                          context,
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final option in ['Light', 'Dark'])
-                                BottomSheetBar(option, () {
-                                  selected = option;
-                                  closeCurrentBottomSheet();
-                                }, false),
-                            ],
+      final navigator = GlobalKey<NavigatorState>();
+      var selected = '';
+      var escapedArrows = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          shortcuts: {
+            ...WidgetsApp.defaultShortcuts,
+            const SingleActivator(LogicalKeyboardKey.select):
+                const ActivateIntent(),
+          },
+          home: Scaffold(
+            body: Focus(
+              canRequestFocus: false,
+              onKeyEvent: (_, event) {
+                if (event is KeyDownEvent &&
+                    event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                  escapedArrows++;
+                  return KeyEventResult.handled;
+                }
+                return KeyEventResult.ignored;
+              },
+              child: Scaffold(
+                body: Builder(
+                    builder: (context) => Column(
+                      children: [
+                        TextButton(
+                          focusNode: opener,
+                          onPressed: () => showCustomBottomSheet(
+                            context,
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final option in [first, second])
+                                  if (name == 'Accent color')
+                                    SizedBox(
+                                      height: 48,
+                                      child: RemoteAction(
+                                        onActivate: () {
+                                          selected = option;
+                                          closeCurrentBottomSheet();
+                                        },
+                                        child: Center(child: Text(option)),
+                                      ),
+                                    )
+                                  else if (name == 'Playback queue')
+                                    ListTile(
+                                      title: Text(option),
+                                      onTap: () {
+                                        selected = option;
+                                        closeCurrentBottomSheet();
+                                      },
+                                    )
+                                  else
+                                    BottomSheetBar(option, () {
+                                      selected = option;
+                                      closeCurrentBottomSheet();
+                                    }, false),
+                              ],
+                            ),
                           ),
+                          child: Text(name),
                         ),
-                        child: const Text('Theme'),
-                      ),
-                      TextButton(
-                        focusNode: background,
-                        onPressed: () => selected = 'background',
-                        child: const Text('Other setting'),
-                      ),
-                    ],
+                        TextButton(
+                          focusNode: background,
+                          onPressed: () => selected = 'background',
+                          child: const Text('Other setting'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    Future<void> press(LogicalKeyboardKey key) async {
-      await tester.sendKeyEvent(key);
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      opener.requestFocus();
+      await tester.pump();
+      await press(LogicalKeyboardKey.select);
+      expect(find.text(first), findsOneWidget);
+      expect(opener.hasFocus, isFalse);
+
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(background.hasFocus, isFalse);
+      expect(escapedArrows, 0);
+      await press(LogicalKeyboardKey.arrowDown);
+      await press(LogicalKeyboardKey.arrowDown);
+      await press(LogicalKeyboardKey.select);
+      expect(selected, second);
+      expect(find.text(second), findsNothing);
+      expect(opener.hasFocus, isTrue);
+
+      await press(LogicalKeyboardKey.select);
+      await navigator.currentState!.maybePop();
       await tester.pumpAndSettle();
-    }
-
-    opener.requestFocus();
-    await tester.pump();
-    await press(LogicalKeyboardKey.select);
-    expect(find.text('Light'), findsOneWidget);
-    expect(opener.hasFocus, isFalse);
-
-    await press(LogicalKeyboardKey.arrowUp);
-    expect(background.hasFocus, isFalse);
-    expect(escapedArrows, 0);
-    await press(LogicalKeyboardKey.arrowDown);
-    await press(LogicalKeyboardKey.arrowDown);
-    await press(LogicalKeyboardKey.select);
-    expect(selected, 'Dark');
-    expect(find.text('Dark'), findsNothing);
-    expect(opener.hasFocus, isTrue);
-
-    await press(LogicalKeyboardKey.select);
-    await navigator.currentState!.maybePop();
-    await tester.pumpAndSettle();
-    expect(find.text('Light'), findsNothing);
-    expect(opener.hasFocus, isTrue);
-  });
+      expect(find.text(first), findsNothing);
+      expect(opener.hasFocus, isTrue);
+    });
+  }
 }

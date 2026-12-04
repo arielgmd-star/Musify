@@ -33,8 +33,10 @@ void main() {
     var openedPlayer = false;
     final firstSong = FocusNode();
     final lastVisibleSong = FocusNode();
+    final nextSong = FocusNode();
     addTearDown(firstSong.dispose);
     addTearDown(lastVisibleSong.dispose);
+    addTearDown(nextSong.dispose);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -76,7 +78,8 @@ void main() {
                   const SizedBox(height: 90),
                   TextButton(
                     onPressed: () {},
-                    child: const Text('Song below the player'),
+                    focusNode: nextSong,
+                    child: const Text('Next song'),
                   ),
                   const SizedBox(height: 120),
                 ],
@@ -112,13 +115,25 @@ void main() {
     await press(LogicalKeyboardKey.arrowRight);
     expect(firstSong.hasFocus, isTrue);
 
+    expect(
+      tester.getBottomLeft(find.byType(ListView)).dy,
+      tester.getTopLeft(find.byType(RemoteAction)).dy,
+    );
+
     lastVisibleSong.requestFocus();
     await tester.pump();
     await press(LogicalKeyboardKey.arrowDown);
     expect(lastVisibleSong.hasFocus, isFalse);
+    for (var pressCount = 0; pressCount < 3; pressCount++) {
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(nextSong.hasFocus, isFalse);
+      expect(lastVisibleSong.hasFocus, isFalse);
+    }
     await press(LogicalKeyboardKey.select);
     expect(openedPlayer, isTrue);
     await press(LogicalKeyboardKey.arrowUp);
     expect(lastVisibleSong.hasFocus, isTrue);
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(nextSong.hasFocus, isTrue);
   });
 }
