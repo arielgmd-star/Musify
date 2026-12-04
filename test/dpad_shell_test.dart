@@ -23,6 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musify/widgets/dpad_shell.dart';
+import 'package:musify/widgets/dpad_secondary_action.dart';
 import 'package:musify/widgets/remote_action.dart';
 
 void main() {
@@ -34,6 +35,8 @@ void main() {
     final firstSong = FocusNode();
     final lastVisibleSong = FocusNode();
     final nextSong = FocusNode();
+    final action = FocusNode();
+    addTearDown(action.dispose);
     addTearDown(firstSong.dispose);
     addTearDown(lastVisibleSong.dispose);
     addTearDown(nextSong.dispose);
@@ -70,10 +73,23 @@ void main() {
                     child: const Text('Song 1'),
                   ),
                   const SizedBox(height: 360),
-                  TextButton(
-                    focusNode: lastVisibleSong,
-                    onPressed: () {},
-                    child: const Text('Song 2'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          focusNode: lastVisibleSong,
+                          onPressed: () {},
+                          child: const Text('Song 2'),
+                        ),
+                      ),
+                      DpadSecondaryAction(
+                        child: IconButton(
+                          focusNode: action,
+                          onPressed: () {},
+                          icon: const Icon(Icons.more_vert),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 90),
                   TextButton(
@@ -120,20 +136,29 @@ void main() {
       tester.getTopLeft(find.byType(RemoteAction)).dy,
     );
 
-    lastVisibleSong.requestFocus();
-    await tester.pump();
     await press(LogicalKeyboardKey.arrowDown);
-    expect(lastVisibleSong.hasFocus, isFalse);
-    for (var pressCount = 0; pressCount < 3; pressCount++) {
-      await press(LogicalKeyboardKey.arrowDown);
-      expect(nextSong.hasFocus, isFalse);
-      expect(lastVisibleSong.hasFocus, isFalse);
-    }
-    await press(LogicalKeyboardKey.select);
-    expect(openedPlayer, isTrue);
+    expect(lastVisibleSong.hasFocus, isTrue);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(action.hasFocus, isTrue);
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(lastVisibleSong.hasFocus, isTrue);
+
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(nextSong.hasFocus, isTrue);
+    expect(action.hasFocus, isFalse);
     await press(LogicalKeyboardKey.arrowUp);
     expect(lastVisibleSong.hasFocus, isTrue);
     await press(LogicalKeyboardKey.arrowDown);
+    expect(nextSong.hasFocus, isTrue);
+
+    // A lazy list may scroll through its remaining trailing padding first.
+    for (var pressCount = 0; pressCount < 4; pressCount++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    expect(nextSong.hasFocus, isFalse);
+    await press(LogicalKeyboardKey.select);
+    expect(openedPlayer, isTrue);
+    await press(LogicalKeyboardKey.arrowUp);
     expect(nextSong.hasFocus, isTrue);
   });
 }

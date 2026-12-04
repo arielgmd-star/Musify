@@ -55,21 +55,23 @@ class MiniPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
+    return SizedBox(
+      height: playerHeight,
       child: StreamBuilder<MediaItem?>(
+        initialData: audioHandler.mediaItem.value,
         stream: audioHandler.mediaItem,
         builder: (context, mediaSnapshot) {
           final metadata = mediaSnapshot.data;
           if (metadata == null) return const SizedBox.shrink();
 
           return StreamBuilder<_PlayerSnapshot>(
+            initialData: (
+              playback: audioHandler.playbackState.value,
+              queue: audioHandler.queue.value,
+            ),
             stream: _snapshotStream,
             builder: (context, snapshot) {
-              final data = snapshot.data;
-              if (data == null) return const SizedBox.shrink();
-
+              final data = snapshot.requireData;
               final index = data.playback.queueIndex ?? 0;
               return _MiniPlayerBody(
                 metadata: metadata,

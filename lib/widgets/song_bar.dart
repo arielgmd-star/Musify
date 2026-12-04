@@ -38,6 +38,7 @@ import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/formatter.dart';
 import 'package:musify/utilities/playlist_dialogs.dart';
 import 'package:musify/widgets/no_artwork_cube.dart';
+import 'package:musify/widgets/dpad_secondary_action.dart';
 import 'package:musify/widgets/overflow_menu_button.dart';
 import 'package:musify/widgets/popup_menu_item.dart';
 import 'package:musify/widgets/rename_song_dialog.dart';
@@ -477,14 +478,16 @@ class _SongBarState extends State<SongBar> {
               ),
 
               if (widget.onAdd != null)
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  icon: Icon(
-                    FluentIcons.add_circle_24_regular,
-                    color: colorScheme.primary,
+                DpadSecondaryAction(
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      FluentIcons.add_circle_24_regular,
+                      color: colorScheme.primary,
+                    ),
+                    tooltip: context.l10n!.addToPlaylist,
+                    onPressed: widget.onAdd,
                   ),
-                  tooltip: context.l10n!.addToPlaylist,
-                  onPressed: widget.onAdd,
                 )
               else
                 OverflowMenuButton<String>(

@@ -21,6 +21,7 @@
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/widgets/dpad_secondary_action.dart';
 
 class OverflowMenuButton<T> extends StatelessWidget {
   const OverflowMenuButton({
@@ -45,15 +46,17 @@ class OverflowMenuButton<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return PopupMenuButton<T>(
-      borderRadius: borderRadius ?? BorderRadius.circular(12),
-      padding: EdgeInsets.zero,
-      onSelected: onSelected,
-      itemBuilder: itemBuilder,
-      icon: Icon(
-        icon ?? FluentIcons.more_vertical_24_regular,
-        size: iconSize,
-        color: color ?? colorScheme.onSurfaceVariant,
+    return DpadSecondaryAction(
+      child: PopupMenuButton<T>(
+        borderRadius: borderRadius ?? BorderRadius.circular(12),
+        padding: EdgeInsets.zero,
+        onSelected: onSelected,
+        itemBuilder: itemBuilder,
+        icon: Icon(
+          icon ?? FluentIcons.more_vertical_24_regular,
+          size: iconSize,
+          color: color ?? colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

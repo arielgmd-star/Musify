@@ -111,6 +111,7 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   final TextEditingController _searchBar = TextEditingController();
   final FocusNode _inputNode = FocusNode();
+  final FocusScopeNode _resultsFocus = FocusScopeNode(debugLabel: 'Search results');
   final ValueNotifier<bool> _loading = ValueNotifier(false);
 
   _SearchResults _results = const _SearchResults();
@@ -128,6 +129,7 @@ class _SearchPageState extends State<SearchPage> {
     _debounce?.cancel();
     _searchBar.dispose();
     _inputNode.dispose();
+    _resultsFocus.dispose();
     _loading.dispose();
     super.dispose();
   }
@@ -164,8 +166,29 @@ class _SearchPageState extends State<SearchPage> {
         selection: TextSelection.collapsed(offset: query.length),
       );
     }
+    final opener = FocusManager.instance.primaryFocus;
     _inputNode.unfocus();
-    await _search(_searchBar.text);
+    final request = _search(_searchBar.text);
+    final requestId = _searchRequestId;
+    await request;
+    if (!mounted || requestId != _searchRequestId || _activeQuery.isEmpty) {
+      return;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          requestId != _searchRequestId ||
+          ModalRoute.isCurrentOf(context) == false ||
+          FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+        return;
+      }
+      final focus = FocusManager.instance.primaryFocus;
+      if (focus != opener && focus is! FocusScopeNode && focus != null) return;
+      final first = _resultsFocus.traversalDescendants.firstOrNull;
+      if (first != null) {
+        FocusTraversalPolicy.defaultTraversalRequestFocusCallback(first);
+      }
+    });
   }
 
   Future<void> _search(String rawQuery) async {
@@ -188,17 +211,11 @@ class _SearchPageState extends State<SearchPage> {
 
     bool isStale() => !mounted || requestId != _searchRequestId;
 
-    void update(_SearchResults Function(_SearchResults current) change) {
-      if (isStale()) return;
-      setState(() => _results = change(_results));
-    }
-
     _loading.value = true;
     setState(() {
       _activeQuery = query;
       _suggestions = [];
-      // Radio stations are local, so they show up immediately.
-      _results = _SearchResults(radios: _searchRadioStations(query));
+      _results = const _SearchResults();
     });
     _saveToHistory(query);
 
@@ -234,15 +251,23 @@ class _SearchPageState extends State<SearchPage> {
       const [],
     );
 
-    // Each section appears as soon as its own request finishes.
-    await Future.wait([
-      artistsFuture.then((v) => update((r) => r.copyWith(artists: v))),
-      songsFuture.then((v) => update((r) => r.copyWith(songs: v))),
-      albumsFuture.then((v) => update((r) => r.copyWith(albums: v))),
-      playlistsFuture.then((v) => update((r) => r.copyWith(playlists: v))),
-    ]);
-
-    if (!isStale()) _loading.value = false;
+    final (artists, songs, albums, playlists) = await (
+      artistsFuture,
+      songsFuture,
+      albumsFuture,
+      playlistsFuture,
+    ).wait;
+    if (isStale()) return;
+    setState(() {
+      _results = _SearchResults(
+        artists: artists,
+        songs: songs,
+        albums: albums,
+        playlists: playlists,
+        radios: _searchRadioStations(query),
+      );
+    });
+    _loading.value = false;
   }
 
   /// Runs [task], logging and returning [fallback] on failure so one broken
@@ -337,12 +362,13 @@ class _SearchPageState extends State<SearchPage> {
               onChanged: _onChanged,
               onSubmitted: (_) => _submit(),
             ),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: showQueries
-                  ? _buildQueries()
-                  : _buildResults(context, primaryColor),
-            ),
+            if (showQueries)
+              _buildQueries()
+            else
+              FocusScope(
+                node: _resultsFocus,
+                child: _buildResults(context, primaryColor),
+              ),
             const MiniPlayerBottomSpace(),
           ],
         ),

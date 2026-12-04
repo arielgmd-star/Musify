@@ -24,7 +24,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -82,77 +81,62 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
               final isLargeScreen = MediaQuery.of(context).size.width >= 600;
               final items = _getNavigationItems(isOfflineMode);
 
+              final selectedIndex = _getCurrentIndex(items, isOfflineMode);
+              void selectTab(int index) => _onTabTapped(index, items);
               return Scaffold(
-                body: SafeArea(
-                  child: StreamBuilder<bool>(
-                    initialData: audioHandler.mediaItem.value != null,
-                    stream: _miniPlayerVisibilityStream,
-                    builder: (context, snapshot) {
-                      final mediaQuery = MediaQuery.of(context);
-                      final isMiniPlayerVisible = snapshot.data ?? false;
-                      final content = MediaQuery(
-                        data: mediaQuery.copyWith(
-                          padding: mediaQuery.padding.copyWith(
-                            bottom: mediaQuery.padding.bottom +
-                                (!isLargeScreen && isMiniPlayerVisible
-                                    ? miniPlayerTotalHeight
-                                    : 0),
-                          ),
-                        ),
-                        child: widget.child,
-                      );
-                      const player = Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                        child: MiniPlayer(),
-                      );
-                      if (!isLargeScreen) {
-                        return Stack(
-                          alignment: Alignment.bottomCenter,
-                          children: [content, player],
-                        );
-                      }
-                      return DpadShell(
-                        sidebar: NavigationRail(
-                          labelType: NavigationRailLabelType.selected,
-                          destinations: items
-                              .map(
-                                (item) => NavigationRailDestination(
-                                  icon: Icon(item.icon),
-                                  selectedIcon: Icon(item.selectedIcon),
-                                  label: Text(item.label),
-                                ),
-                              )
-                              .toList(),
-                          selectedIndex: _getCurrentIndex(items, isOfflineMode),
-                          onDestinationSelected: (index) =>
-                              _onTabTapped(index, items),
-                        ),
-                        content: content,
-                        player: isMiniPlayerVisible ? player : null,
-                      );
-                    },
+                body: StreamBuilder<bool>(
+                  initialData: audioHandler.mediaItem.value != null,
+                  stream: _miniPlayerVisibilityStream,
+                  builder: (context, snapshot) => SafeArea(
+                    bottom: isLargeScreen,
+                    child: DpadShell(
+                      sidebar: isLargeScreen
+                          ? NavigationRail(
+                              labelType: NavigationRailLabelType.selected,
+                              destinations: [
+                                for (final item in items)
+                                  NavigationRailDestination(
+                                    icon: Icon(item.icon),
+                                    selectedIcon: Icon(item.selectedIcon),
+                                    label: Text(item.label),
+                                  ),
+                              ],
+                              selectedIndex: selectedIndex,
+                              onDestinationSelected: selectTab,
+                            )
+                          : null,
+                      content: widget.child,
+                      player: snapshot.data == true
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
+                              child: MiniPlayer(),
+                            )
+                          : null,
+                      bottomNavigation: isLargeScreen
+                          ? null
+                          : NavigationBar(
+                              selectedIndex: selectedIndex,
+                              labelBehavior:
+                                  languageSetting == const Locale('en', '')
+                                  ? NavigationDestinationLabelBehavior
+                                        .onlyShowSelected
+                                  : NavigationDestinationLabelBehavior.alwaysHide,
+                              onDestinationSelected: selectTab,
+                              destinations: [
+                                for (final item in items)
+                                  NavigationDestination(
+                                    icon: Icon(item.icon),
+                                    selectedIcon: Icon(item.selectedIcon),
+                                    label: item.label,
+                                  ),
+                              ],
+                            ),
+                    ),
                   ),
                 ),
-                bottomNavigationBar: !isLargeScreen
-                    ? NavigationBar(
-                        selectedIndex: _getCurrentIndex(items, isOfflineMode),
-                        labelBehavior: languageSetting == const Locale('en', '')
-                            ? NavigationDestinationLabelBehavior
-                                  .onlyShowSelected
-                            : NavigationDestinationLabelBehavior.alwaysHide,
-                        onDestinationSelected: (index) =>
-                            _onTabTapped(index, items),
-                        destinations: items
-                            .map(
-                              (item) => NavigationDestination(
-                                icon: Icon(item.icon),
-                                selectedIcon: Icon(item.selectedIcon),
-                                label: item.label,
-                              ),
-                            )
-                            .toList(),
-                      )
-                    : null,
               );
             },
           );

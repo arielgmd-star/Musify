@@ -28,6 +28,7 @@ import 'package:musify/utilities/artwork_provider.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/playlist_image_picker.dart';
 import 'package:musify/widgets/dialog_item.dart';
+import 'package:musify/widgets/remote_action.dart';
 
 void showCreatePlaylistDialog(
   BuildContext context, {
@@ -106,101 +107,119 @@ void showCreatePlaylistDialog(
                       child: Row(
                         children: [
                           Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                dialogSetState(() {
-                                  isYouTubeMode = true;
-                                  id = '';
-                                  customPlaylistName = '';
-                                  imageUrl = null;
-                                  imageBase64 = null;
-                                });
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isYouTubeMode
-                                      ? colorScheme.primaryContainer
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      FluentIcons.globe_20_filled,
-                                      size: 20,
-                                      color: isYouTubeMode
-                                          ? colorScheme.onPrimaryContainer
-                                          : colorScheme.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'YouTube',
-                                      style: TextStyle(
+                            child: Builder(
+                              builder: (context) {
+                                void selectMode() {
+                                  dialogSetState(() {
+                                    isYouTubeMode = true;
+                                    id = '';
+                                    customPlaylistName = '';
+                                    imageUrl = null;
+                                    imageBase64 = null;
+                                  });
+                                }
+
+                                return RemoteAction(
+                                  onActivate: selectMode,
+                                  child: GestureDetector(
+                                    onTap: selectMode,
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
                                         color: isYouTubeMode
-                                            ? colorScheme.onPrimaryContainer
-                                            : colorScheme.onSurfaceVariant,
-                                        fontWeight: isYouTubeMode
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
+                                            ? colorScheme.primaryContainer
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            FluentIcons.globe_20_filled,
+                                            size: 20,
+                                            color: isYouTubeMode
+                                                ? colorScheme.onPrimaryContainer
+                                                : colorScheme.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'YouTube',
+                                            style: TextStyle(
+                                              color: isYouTubeMode
+                                                  ? colorScheme.onPrimaryContainer
+                                                  : colorScheme.onSurfaceVariant,
+                                              fontWeight: isYouTubeMode
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
                           Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                dialogSetState(() {
-                                  isYouTubeMode = false;
-                                  id = '';
-                                  customPlaylistName = '';
-                                  imageUrl = null;
-                                  imageBase64 = null;
-                                });
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: !isYouTubeMode
-                                      ? colorScheme.primaryContainer
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      FluentIcons.person_20_filled,
-                                      size: 20,
-                                      color: !isYouTubeMode
-                                          ? colorScheme.onPrimaryContainer
-                                          : colorScheme.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      context.l10n!.custom,
-                                      style: TextStyle(
+                            child: Builder(
+                              builder: (context) {
+                                void selectMode() {
+                                  dialogSetState(() {
+                                    isYouTubeMode = false;
+                                    id = '';
+                                    customPlaylistName = '';
+                                    imageUrl = null;
+                                    imageBase64 = null;
+                                  });
+                                }
+
+                                return RemoteAction(
+                                  onActivate: selectMode,
+                                  child: GestureDetector(
+                                    onTap: selectMode,
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
                                         color: !isYouTubeMode
-                                            ? colorScheme.onPrimaryContainer
-                                            : colorScheme.onSurfaceVariant,
-                                        fontWeight: !isYouTubeMode
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
+                                            ? colorScheme.primaryContainer
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            FluentIcons.person_20_filled,
+                                            size: 20,
+                                            color: !isYouTubeMode
+                                                ? colorScheme.onPrimaryContainer
+                                                : colorScheme.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            context.l10n!.custom,
+                                            style: TextStyle(
+                                              color: !isYouTubeMode
+                                                  ? colorScheme.onPrimaryContainer
+                                                  : colorScheme.onSurfaceVariant,
+                                              fontWeight: !isYouTubeMode
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ],
