@@ -40,15 +40,27 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_STORE }}
           STORE_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          mode=debug
           if [[ -n "$KEYSTORE" || -n "$KEY_ALIAS" || -n "$KEY_PASSWORD" || -n "$STORE_PASSWORD" ]]; then
             if [[ -z "$KEYSTORE" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" || -z "$STORE_PASSWORD" ]]; then
               echo "::error::Configure all four release signing secrets: KEYSTORE2, KEY_ALIAS, KEY_STORE and KEY_PASSWORD."
               exit 1
             fi
-            mode=release
             printf '%s' "$KEYSTORE" | base64 --decode > android/app/key.jks
-            python3 - <<'PY'
+          else
+            echo "::notice::Signing the optimized test APKs with a temporary key."
+            export ORG_GRADLE_PROJECT_androidTvTestSigning=true
+            export KEY_ALIAS=musify-tv-test
+            export STORE_PASSWORD
+            STORE_PASSWORD=$(openssl rand -hex 24)
+            echo "::add-mask::$STORE_PASSWORD"
+            export KEY_PASSWORD="$STORE_PASSWORD"
+            keytool -genkeypair -storetype JKS -keystore android/app/key.jks \
+              -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD \
+              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 3650 \
+              -dname "CN=Musify Android TV Test" -noprompt
+          fi
+
+          python3 - <<'PY'
           import os
           from pathlib import Path
 
@@ -68,17 +80,40 @@ jobs:
               lines.append(f"{prop}={escaped}\n")
           Path("android/key.properties").write_text("".join(lines), encoding="ascii")
           PY
-          else
-            echo "::notice::Using Android debug signing for the installable test APK."
-          fi
-          flutter build apk --"$mode" --flavor github
-          apk="build/app/outputs/flutter-apk/app-github-$mode.apk"
-          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          "$apksigner" verify --verbose --print-certs "$apk"
+
+          flutter build apk --release --flavor github --split-per-abi \
+            --target-platform=android-arm64,android-arm
+          build_tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           mkdir -p dist
-          cp "$apk" "dist/Musify-Android-TV-$mode.apk"
+          for abi in arm64-v8a armeabi-v7a; do
+            apk="build/app/outputs/flutter-apk/app-$abi-github-release.apk"
+            "$build_tools" verify --verbose --print-certs "$apk"
+            python3 - "$apk" "$abi" <<'PY'
+          import sys
+          from zipfile import ZipFile
+
+          apk, expected_abi = sys.argv[1:]
+          with ZipFile(apk) as archive:
+              abis = {
+                  name.split("/")[1]
+                  for name in archive.namelist()
+                  if name.startswith("lib/") and name.endswith(".so")
+              }
+              if abis != {expected_abi}:
+                  raise SystemExit(f"Expected {expected_abi}, found {sorted(abis)}")
+          PY
+            output="dist/Musify-Android-TV-$abi.apk"
+            cp "$apk" "$output"
+            printf -- '- `%s`: %s bytes\n' "$(basename "$output")" \
+              "$(stat -c %s "$output")" >> "$GITHUB_STEP_SUMMARY"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: Musify-Android-TV
-          path: dist/*.apk
+          name: Musify-Android-TV-arm64-v8a
+          path: dist/Musify-Android-TV-arm64-v8a.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Musify-Android-TV-armeabi-v7a
+          path: dist/Musify-Android-TV-armeabi-v7a.apk
           if-no-files-found: error

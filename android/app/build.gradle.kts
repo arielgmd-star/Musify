@@ -93,6 +93,10 @@ android {
 
     buildTypes {
         getByName("release") {
+            if (providers.gradleProperty("androidTvTestSigning").orNull == "true") {
+                applicationIdSuffix = ".tvtest"
+                versionNameSuffix = " TV TEST"
+            }
             signingConfig = signingConfigs.getByName("release")
             isShrinkResources = false
             proguardFiles(
