@@ -57,7 +57,7 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
     return PopScope(
       canPop: widget.child.currentIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
+        if (didPop || closeCurrentBottomSheet()) return;
 
         final currentIndex = widget.child.currentIndex;
         if (currentIndex != 0) {

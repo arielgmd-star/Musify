@@ -105,11 +105,17 @@ PersistentBottomSheetController? showCustomBottomSheet(
   return controller;
 }
 
-void closeCurrentBottomSheet() {
-  try {
-    _currentBottomSheetController?.close();
-  } catch (_) {}
+bool closeCurrentBottomSheet() {
+  final controller = _currentBottomSheetController;
   _currentBottomSheetController = null;
+  if (controller == null) return false;
+
+  try {
+    controller.close();
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Persistent sheets share a route with the page, so they need their own
