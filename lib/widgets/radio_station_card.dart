@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/models/radio_model.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/utilities/artwork_provider.dart';
+import 'package:musify/widgets/dpad_secondary_action.dart';
 import 'package:musify/widgets/shapes/eight_leaf_clover_shape.dart';
 
 class RadioStationCard extends StatefulWidget {
@@ -151,23 +152,25 @@ class _RadioStationCardState extends State<RadioStationCard> {
               ValueListenableBuilder<bool>(
                 valueListenable: _isFavorited,
                 builder: (context, isFavorited, _) {
-                  return IconButton.filledTonal(
-                    onPressed: _handleFavoriteTap,
-                    icon: Icon(
-                      isFavorited
-                          ? FluentIcons.heart_24_filled
-                          : FluentIcons.heart_24_regular,
-                      size: 18,
-                    ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: isFavorited
-                          ? colorScheme.primaryContainer
-                          : colorScheme.surfaceContainerHighest,
-                      foregroundColor: isFavorited
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurfaceVariant,
-                      minimumSize: const Size(36, 36),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  return DpadSecondaryAction(
+                    child: IconButton.filledTonal(
+                      onPressed: _handleFavoriteTap,
+                      icon: Icon(
+                        isFavorited
+                            ? FluentIcons.heart_24_filled
+                            : FluentIcons.heart_24_regular,
+                        size: 18,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: isFavorited
+                            ? colorScheme.primaryContainer
+                            : colorScheme.surfaceContainerHighest,
+                        foregroundColor: isFavorited
+                            ? colorScheme.onPrimaryContainer
+                            : colorScheme.onSurfaceVariant,
+                        minimumSize: const Size(36, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                     ),
                   );
                 },

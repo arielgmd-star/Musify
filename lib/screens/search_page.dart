@@ -76,29 +76,6 @@ class _SearchResults {
   final List<dynamic> albums;
   final List<dynamic> playlists;
   final List<RadioStation> radios;
-
-  bool get isEmpty =>
-      songs.isEmpty &&
-      artists.isEmpty &&
-      albums.isEmpty &&
-      playlists.isEmpty &&
-      radios.isEmpty;
-
-  _SearchResults copyWith({
-    List<dynamic>? songs,
-    List<Map<String, dynamic>>? artists,
-    List<dynamic>? albums,
-    List<dynamic>? playlists,
-    List<RadioStation>? radios,
-  }) {
-    return _SearchResults(
-      songs: songs ?? this.songs,
-      artists: artists ?? this.artists,
-      albums: albums ?? this.albums,
-      playlists: playlists ?? this.playlists,
-      radios: radios ?? this.radios,
-    );
-  }
 }
 
 class SearchPage extends StatefulWidget {

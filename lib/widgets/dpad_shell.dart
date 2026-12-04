@@ -53,6 +53,7 @@ class _DpadShellState extends State<DpadShell> {
   );
   final _bottomNavigation = FocusScopeNode(debugLabel: 'Bottom navigation');
   FocusNode? _lastContentFocus;
+  Rect? _lastContentBounds;
 
   @override
   void dispose() {
@@ -103,9 +104,27 @@ class _DpadShellState extends State<DpadShell> {
 
   bool _restoreContent({bool revealFollowing = false}) {
     final controls = _controls(_content);
-    final target = controls.contains(_lastContentFocus)
-        ? _lastContentFocus
-        : controls.where((node) => !_isSecondary(node)).firstOrNull;
+    FocusNode? target;
+    if (controls.contains(_lastContentFocus)) {
+      target = _lastContentFocus;
+    } else {
+      final viewport = _bounds(_content);
+      final previous = _lastContentBounds;
+      var closest = double.infinity;
+      for (final node in controls) {
+        if (_isSecondary(node)) continue;
+        final bounds = _bounds(node)!;
+        if (viewport != null && !viewport.overlaps(bounds)) continue;
+        final distance = previous == null
+            ? bounds.top
+            : (bounds.center - previous.center).distanceSquared;
+        if (distance < closest) {
+          target = node;
+          closest = distance;
+        }
+      }
+      target ??= controls.where((node) => !_isSecondary(node)).firstOrNull;
+    }
     final targetContext = target?.context;
     if (revealFollowing && targetContext != null) {
       Scrollable.ensureVisible(targetContext, alignment: 0.25);
@@ -133,6 +152,7 @@ class _DpadShellState extends State<DpadShell> {
     if (_request(next)) return true;
     if (!left || widget.sidebar == null) return false;
     _lastContentFocus = current;
+    _lastContentBounds = bounds;
     return _request(_sidebar.focusedChild ?? _controls(_sidebar).firstOrNull);
   }
 
@@ -191,6 +211,7 @@ class _DpadShellState extends State<DpadShell> {
 
     if (!down || !allowScroll) return false;
     _lastContentFocus = current;
+    _lastContentBounds = bounds;
     return _request(
       _controls(_player).firstOrNull ??
           _controls(_bottomNavigation).firstOrNull,

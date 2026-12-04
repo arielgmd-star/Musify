@@ -65,6 +65,16 @@ void showCreatePlaylistDialog(
             );
           }
 
+          void selectMode(bool youtube) {
+            dialogSetState(() {
+              isYouTubeMode = youtube;
+              id = '';
+              customPlaylistName = '';
+              imageUrl = null;
+              imageBase64 = null;
+            });
+          }
+
           return AlertDialog(
             icon: Container(
               width: 56,
@@ -107,119 +117,91 @@ void showCreatePlaylistDialog(
                       child: Row(
                         children: [
                           Expanded(
-                            child: Builder(
-                              builder: (context) {
-                                void selectMode() {
-                                  dialogSetState(() {
-                                    isYouTubeMode = true;
-                                    id = '';
-                                    customPlaylistName = '';
-                                    imageUrl = null;
-                                    imageBase64 = null;
-                                  });
-                                }
-
-                                return RemoteAction(
-                                  onActivate: selectMode,
-                                  child: GestureDetector(
-                                    onTap: selectMode,
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 200),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isYouTubeMode
-                                            ? colorScheme.primaryContainer
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            FluentIcons.globe_20_filled,
-                                            size: 20,
-                                            color: isYouTubeMode
-                                                ? colorScheme.onPrimaryContainer
-                                                : colorScheme.onSurfaceVariant,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'YouTube',
-                                            style: TextStyle(
-                                              color: isYouTubeMode
-                                                  ? colorScheme.onPrimaryContainer
-                                                  : colorScheme.onSurfaceVariant,
-                                              fontWeight: isYouTubeMode
-                                                  ? FontWeight.w600
-                                                  : FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                            child: RemoteAction(
+                              onActivate: () => selectMode(true),
+                              child: GestureDetector(
+                                onTap: () => selectMode(true),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
                                   ),
-                                );
-                              },
+                                  decoration: BoxDecoration(
+                                    color: isYouTubeMode
+                                        ? colorScheme.primaryContainer
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        FluentIcons.globe_20_filled,
+                                        size: 20,
+                                        color: isYouTubeMode
+                                            ? colorScheme.onPrimaryContainer
+                                            : colorScheme.onSurfaceVariant,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'YouTube',
+                                        style: TextStyle(
+                                          color: isYouTubeMode
+                                              ? colorScheme.onPrimaryContainer
+                                              : colorScheme.onSurfaceVariant,
+                                          fontWeight: isYouTubeMode
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                           Expanded(
-                            child: Builder(
-                              builder: (context) {
-                                void selectMode() {
-                                  dialogSetState(() {
-                                    isYouTubeMode = false;
-                                    id = '';
-                                    customPlaylistName = '';
-                                    imageUrl = null;
-                                    imageBase64 = null;
-                                  });
-                                }
-
-                                return RemoteAction(
-                                  onActivate: selectMode,
-                                  child: GestureDetector(
-                                    onTap: selectMode,
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 200),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: !isYouTubeMode
-                                            ? colorScheme.primaryContainer
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            FluentIcons.person_20_filled,
-                                            size: 20,
-                                            color: !isYouTubeMode
-                                                ? colorScheme.onPrimaryContainer
-                                                : colorScheme.onSurfaceVariant,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            context.l10n!.custom,
-                                            style: TextStyle(
-                                              color: !isYouTubeMode
-                                                  ? colorScheme.onPrimaryContainer
-                                                  : colorScheme.onSurfaceVariant,
-                                              fontWeight: !isYouTubeMode
-                                                  ? FontWeight.w600
-                                                  : FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                            child: RemoteAction(
+                              onActivate: () => selectMode(false),
+                              child: GestureDetector(
+                                onTap: () => selectMode(false),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
                                   ),
-                                );
-                              },
+                                  decoration: BoxDecoration(
+                                    color: !isYouTubeMode
+                                        ? colorScheme.primaryContainer
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        FluentIcons.person_20_filled,
+                                        size: 20,
+                                        color: !isYouTubeMode
+                                            ? colorScheme.onPrimaryContainer
+                                            : colorScheme.onSurfaceVariant,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        context.l10n!.custom,
+                                        style: TextStyle(
+                                          color: !isYouTubeMode
+                                              ? colorScheme.onPrimaryContainer
+                                              : colorScheme.onSurfaceVariant,
+                                          fontWeight: !isYouTubeMode
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ],

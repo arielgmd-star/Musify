@@ -161,4 +161,61 @@ void main() {
     await press(LogicalKeyboardKey.arrowUp);
     expect(nextSong.hasFocus, isTrue);
   });
+
+  testWidgets('compact navigation never overlaps lazy rows or the player', (
+    tester,
+  ) async {
+    final start = FocusNode();
+    addTearDown(start.dispose);
+    var selectedSong = -1;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 450,
+            height: 380,
+            child: Scaffold(
+              body: DpadShell(
+                sidebar: null,
+                content: ListView.builder(
+                  itemCount: 15,
+                  itemExtent: 64,
+                  itemBuilder: (context, index) => TextButton(
+                    focusNode: index == 0 ? start : null,
+                    onPressed: () => selectedSong = index,
+                    child: Text('Track $index'),
+                  ),
+                ),
+                player: const SizedBox(
+                  height: 72,
+                  child: Text('Now playing'),
+                ),
+                bottomNavigation: TextButton(
+                  onPressed: () {},
+                  child: const Text('Library'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    start.requestFocus();
+    await tester.pump();
+    for (var index = 0; index < 15; index++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(selectedSong, index);
+      if (index < 14) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(
+      tester.getBottomLeft(find.byType(ListView)).dy,
+      tester.getTopLeft(find.text('Now playing')).dy,
+    );
+  });
 }
