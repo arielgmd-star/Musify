@@ -1,0 +1,79 @@
+name: Android TV APK
+
+on:
+  push:
+    branches: [android-tv-remote]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '17'
+      - name: Read Flutter version
+        id: flutter
+        run: |
+          version=$(sed -n 's/^  flutter: \^\([0-9.]*\)$/\1/p' pubspec.yaml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter.outputs.version }}
+      - run: flutter pub get
+      - name: Build signed APK
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE2 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_STORE }}
+          STORE_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          mode=debug
+          if [[ -n "$KEYSTORE" || -n "$KEY_ALIAS" || -n "$KEY_PASSWORD" || -n "$STORE_PASSWORD" ]]; then
+            if [[ -z "$KEYSTORE" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" || -z "$STORE_PASSWORD" ]]; then
+              echo "::error::Configure all four release signing secrets: KEYSTORE2, KEY_ALIAS, KEY_STORE and KEY_PASSWORD."
+              exit 1
+            fi
+            mode=release
+            printf '%s' "$KEYSTORE" | base64 --decode > android/app/key.jks
+            python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          fields = {
+              "keyAlias": "KEY_ALIAS",
+              "keyPassword": "KEY_PASSWORD",
+              "storePassword": "STORE_PASSWORD",
+          }
+          lines = []
+          for prop, variable in fields.items():
+              value = os.environ[variable]
+              encoded = value.encode("utf-16-be")
+              escaped = "".join(
+                  "\\u" + encoded[i:i + 2].hex()
+                  for i in range(0, len(encoded), 2)
+              )
+              lines.append(f"{prop}={escaped}\n")
+          Path("android/key.properties").write_text("".join(lines), encoding="ascii")
+          PY
+          else
+            echo "::notice::Using Android debug signing for the installable test APK."
+          fi
+          flutter build apk --"$mode" --flavor github
+          apk="build/app/outputs/flutter-apk/app-github-$mode.apk"
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          "$apksigner" verify --verbose --print-certs "$apk"
+          mkdir -p dist
+          cp "$apk" "dist/Musify-Android-TV-$mode.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Musify-Android-TV
+          path: dist/*.apk
+          if-no-files-found: error
