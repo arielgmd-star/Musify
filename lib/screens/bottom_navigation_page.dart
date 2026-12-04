@@ -30,6 +30,7 @@ import 'package:musify/main.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
+import 'package:musify/widgets/dpad_shell.dart';
 import 'package:musify/widgets/mini_player.dart';
 
 class BottomNavigationPage extends StatefulWidget {
@@ -83,10 +84,33 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
 
               return Scaffold(
                 body: SafeArea(
-                  child: Row(
-                    children: [
-                      if (isLargeScreen)
-                        NavigationRail(
+                  child: StreamBuilder<bool>(
+                    initialData: audioHandler.mediaItem.value != null,
+                    stream: _miniPlayerVisibilityStream,
+                    builder: (context, snapshot) {
+                      final mediaQuery = MediaQuery.of(context);
+                      final isMiniPlayerVisible = snapshot.data ?? false;
+                      final content = MediaQuery(
+                        data: mediaQuery.copyWith(
+                          padding: mediaQuery.padding.copyWith(
+                            bottom: mediaQuery.padding.bottom +
+                                (isMiniPlayerVisible ? miniPlayerTotalHeight : 0),
+                          ),
+                        ),
+                        child: widget.child,
+                      );
+                      const player = Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                        child: MiniPlayer(),
+                      );
+                      if (!isLargeScreen) {
+                        return Stack(
+                          alignment: Alignment.bottomCenter,
+                          children: [content, player],
+                        );
+                      }
+                      return DpadShell(
+                        sidebar: NavigationRail(
                           labelType: NavigationRailLabelType.selected,
                           destinations: items
                               .map(
@@ -101,42 +125,10 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
                           onDestinationSelected: (index) =>
                               _onTabTapped(index, items),
                         ),
-                      Expanded(
-                        child: StreamBuilder<bool>(
-                          initialData: audioHandler.mediaItem.value != null,
-                          stream: _miniPlayerVisibilityStream,
-                          builder: (context, snapshot) {
-                            final mediaQuery = MediaQuery.of(context);
-                            final isMiniPlayerVisible = snapshot.data ?? false;
-                            final bottomPadding = !isMiniPlayerVisible
-                                ? mediaQuery.padding.bottom
-                                : mediaQuery.padding.bottom +
-                                      miniPlayerTotalHeight;
-
-                            return Stack(
-                              alignment: Alignment.bottomCenter,
-                              children: [
-                                MediaQuery(
-                                  data: mediaQuery.copyWith(
-                                    padding: mediaQuery.padding.copyWith(
-                                      bottom: bottomPadding,
-                                    ),
-                                  ),
-                                  child: widget.child,
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 8,
-                                  ),
-                                  child: MiniPlayer(),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    ],
+                        content: content,
+                        player: isMiniPlayerVisible ? player : null,
+                      );
+                    },
                   ),
                 ),
                 bottomNavigationBar: !isLargeScreen

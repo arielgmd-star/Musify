@@ -1,0 +1,124 @@
+/*
+ *     Copyright (C) 2026 Valeri Gokadze
+ *
+ *     Musify is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     Musify is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ *
+ *     For more information about Musify, including how to contribute,
+ *     please visit: https://github.com/gokadzev/Musify
+ */
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:musify/widgets/dpad_shell.dart';
+import 'package:musify/widgets/remote_action.dart';
+
+void main() {
+  testWidgets('D-pad reaches the sidebar and opens the mini player', (
+    tester,
+  ) async {
+    var selectedTab = 0;
+    var openedPlayer = false;
+    final firstSong = FocusNode();
+    final lastVisibleSong = FocusNode();
+    addTearDown(firstSong.dispose);
+    addTearDown(lastVisibleSong.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        shortcuts: {
+          ...WidgetsApp.defaultShortcuts,
+          const SingleActivator(LogicalKeyboardKey.select):
+              const ActivateIntent(),
+        },
+        home: Scaffold(
+          body: DpadShell(
+            sidebar: NavigationRail(
+              selectedIndex: 0,
+              onDestinationSelected: (index) => selectedTab = index,
+              destinations: const [
+                NavigationRailDestination(
+                  icon: Icon(Icons.home),
+                  label: Text('Home'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.search),
+                  label: Text('Search'),
+                ),
+              ],
+            ),
+            content: FocusScope(
+              child: ListView(
+                children: [
+                  TextButton(
+                    focusNode: firstSong,
+                    onPressed: () {},
+                    child: const Text('Song 1'),
+                  ),
+                  const SizedBox(height: 360),
+                  TextButton(
+                    focusNode: lastVisibleSong,
+                    onPressed: () {},
+                    child: const Text('Song 2'),
+                  ),
+                  const SizedBox(height: 90),
+                  TextButton(
+                    onPressed: () {},
+                    child: const Text('Song below the player'),
+                  ),
+                  const SizedBox(height: 120),
+                ],
+              ),
+            ),
+            player: Material(
+              child: SizedBox(
+                width: double.infinity,
+                height: 100,
+                child: RemoteAction(
+                  onActivate: () => openedPlayer = true,
+                  child: const Center(child: Text('Now playing')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    firstSong.requestFocus();
+    await tester.pump();
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(firstSong.hasFocus, isFalse);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.select);
+    expect(selectedTab, 1);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(firstSong.hasFocus, isTrue);
+
+    lastVisibleSong.requestFocus();
+    await tester.pump();
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(lastVisibleSong.hasFocus, isFalse);
+    await press(LogicalKeyboardKey.select);
+    expect(openedPlayer, isTrue);
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(lastVisibleSong.hasFocus, isTrue);
+  });
+}
