@@ -32,7 +32,7 @@ jobs:
           channel: stable
           flutter-version: ${{ steps.flutter.outputs.version }}
       - run: flutter pub get
-      - run: flutter test test/dpad_shell_test.dart test/bottom_sheet_focus_test.dart
+      - run: flutter test test/dpad_shell_test.dart test/bottom_sheet_focus_test.dart test/equalizer_band_slider_test.dart
       - name: Build signed APK
         env:
           KEYSTORE: ${{ secrets.KEYSTORE2 }}

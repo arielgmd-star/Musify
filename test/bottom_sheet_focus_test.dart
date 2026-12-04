@@ -96,12 +96,14 @@ void main() {
                                       ),
                                     )
                                   else if (name == 'Playback queue')
-                                    ListTile(
-                                      title: Text(option),
-                                      onTap: () {
-                                        selected = option;
-                                        closeCurrentBottomSheet();
-                                      },
+                                    Material(
+                                      child: ListTile(
+                                        title: Text(option),
+                                        onTap: () {
+                                          selected = option;
+                                          closeCurrentBottomSheet();
+                                        },
+                                    ),
                                     )
                                   else
                                     BottomSheetBar(option, () {

@@ -26,6 +26,7 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/widgets/equalizer_band_slider.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 
 class EqualizerPage extends StatefulWidget {
@@ -396,11 +397,13 @@ class _EqualizerPageState extends State<EqualizerPage> {
                                         ],
                                       ),
                                       const SizedBox(height: 12),
-                                      Slider.adaptive(
+                                      EqualizerBandSlider(
                                         value: gain.clamp(min, max),
                                         min: min,
                                         max: max,
-                                        divisions: ((max - min) * 2).round(),
+                                        frequency: _formatFrequency(
+                                          band.centerFrequency,
+                                        ),
                                         label: '${gain.toStringAsFixed(1)} dB',
                                         onChanged: (value) {
                                           setState(() {

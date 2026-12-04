@@ -78,13 +78,18 @@ class _DpadShellState extends State<DpadShell> {
     return true;
   }
 
-  bool _restoreContent() {
+  bool _restoreContent({bool revealFollowing = false}) {
     final controls = _controls(_content);
-    return _request(
-      controls.contains(_lastContentFocus)
-          ? _lastContentFocus
-          : controls.firstOrNull,
-    );
+    final target = controls.contains(_lastContentFocus)
+        ? _lastContentFocus
+        : controls.firstOrNull;
+    final targetContext = target?.context;
+    if (revealFollowing && targetContext != null) {
+      Scrollable.ensureVisible(targetContext, alignment: 0.25);
+      target!.requestFocus();
+      return true;
+    }
+    return _request(target);
   }
 
   bool _moveFromContent(LogicalKeyboardKey key, FocusNode current) {
@@ -108,12 +113,22 @@ class _DpadShellState extends State<DpadShell> {
     if (key == LogicalKeyboardKey.arrowDown && widget.player != null) {
       final viewportBottom = _bounds(_content)?.bottom;
       if (viewportBottom == null) return false;
-      final hasVisibleControlBelow = _controls(_content).any((node) {
+      FocusNode? next;
+      var bestY = double.infinity;
+      var bestX = double.infinity;
+      for (final node in _controls(_content)) {
         final other = _bounds(node)!;
-        return other.center.dy > bounds.center.dy &&
-            other.bottom <= viewportBottom;
-      });
-      if (hasVisibleControlBelow) return false;
+        final dy = other.center.dy - bounds.center.dy;
+        final dx = (other.center.dx - bounds.center.dx).abs();
+        if (other.bottom <= viewportBottom &&
+            dy > 0 &&
+            (dy < bestY || (dy == bestY && dx < bestX))) {
+          next = node;
+          bestY = dy;
+          bestX = dx;
+        }
+      }
+      if (_request(next)) return true;
       _lastContentFocus = current;
       return _request(_controls(_player).firstOrNull);
     }
@@ -135,7 +150,7 @@ class _DpadShellState extends State<DpadShell> {
       moved = _restoreContent();
     } else if (_player.hasFocus) {
       if (key == LogicalKeyboardKey.arrowUp) {
-        moved = _restoreContent();
+        moved = _restoreContent(revealFollowing: true);
       } else if (key == LogicalKeyboardKey.arrowDown) {
         return KeyEventResult.handled;
       }
