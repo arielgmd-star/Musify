@@ -41,6 +41,7 @@ void main() {
 
     final navigator = GlobalKey<NavigatorState>();
     var selected = '';
+    var escapedArrows = 0;
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
@@ -50,32 +51,45 @@ void main() {
               const ActivateIntent(),
         },
         home: Scaffold(
-          body: Builder(
-            builder: (context) => Column(
-              children: [
-                TextButton(
-                  focusNode: opener,
-                  onPressed: () => showCustomBottomSheet(
-                    context,
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final option in ['Light', 'Dark'])
-                          BottomSheetBar(option, () {
-                            selected = option;
-                            closeCurrentBottomSheet();
-                          }, false),
-                      ],
-                    ),
+          body: Focus(
+            canRequestFocus: false,
+            onKeyEvent: (_, event) {
+              if (event is KeyDownEvent &&
+                  event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                escapedArrows++;
+                return KeyEventResult.handled;
+              }
+              return KeyEventResult.ignored;
+            },
+            child: Scaffold(
+              body: Builder(
+                  builder: (context) => Column(
+                    children: [
+                      TextButton(
+                        focusNode: opener,
+                        onPressed: () => showCustomBottomSheet(
+                          context,
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final option in ['Light', 'Dark'])
+                                BottomSheetBar(option, () {
+                                  selected = option;
+                                  closeCurrentBottomSheet();
+                                }, false),
+                            ],
+                          ),
+                        ),
+                        child: const Text('Theme'),
+                      ),
+                      TextButton(
+                        focusNode: background,
+                        onPressed: () => selected = 'background',
+                        child: const Text('Other setting'),
+                      ),
+                    ],
                   ),
-                  child: const Text('Theme'),
                 ),
-                TextButton(
-                  focusNode: background,
-                  onPressed: () => selected = 'background',
-                  child: const Text('Other setting'),
-                ),
-              ],
             ),
           ),
         ),
@@ -95,6 +109,7 @@ void main() {
 
     await press(LogicalKeyboardKey.arrowUp);
     expect(background.hasFocus, isFalse);
+    expect(escapedArrows, 0);
     await press(LogicalKeyboardKey.arrowDown);
     await press(LogicalKeyboardKey.arrowDown);
     await press(LogicalKeyboardKey.select);

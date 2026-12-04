@@ -19,6 +19,7 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 PersistentBottomSheetController? _currentBottomSheetController;
@@ -32,7 +33,9 @@ PersistentBottomSheetController? showCustomBottomSheet(
 
   final keyboardNavigation =
       FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-  final openingFocus = keyboardNavigation ? FocusManager.instance.primaryFocus : null;
+  final openingFocus = keyboardNavigation
+      ? FocusManager.instance.primaryFocus
+      : null;
 
   final controller = showBottomSheet(
     enableDrag: true,
@@ -147,6 +150,26 @@ class _BottomSheetFocusState extends State<_BottomSheetFocus> {
 
   @override
   Widget build(BuildContext context) {
-    return FocusScope(node: _scope, child: widget.child);
+    return FocusScope(
+      node: _scope,
+      onKeyEvent: (node, event) {
+        if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+          return KeyEventResult.ignored;
+        }
+        final direction = switch (event.logicalKey) {
+          LogicalKeyboardKey.arrowUp => TraversalDirection.up,
+          LogicalKeyboardKey.arrowDown => TraversalDirection.down,
+          LogicalKeyboardKey.arrowLeft => TraversalDirection.left,
+          LogicalKeyboardKey.arrowRight => TraversalDirection.right,
+          _ => null,
+        };
+        if (direction == null) return KeyEventResult.ignored;
+
+        final focused = FocusManager.instance.primaryFocus;
+        focused?.focusInDirection(direction);
+        return KeyEventResult.handled;
+      },
+      child: widget.child,
+    );
   }
 }
